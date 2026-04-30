@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>App Builder</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Poppins Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Material Design Icons -->
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+
+  <!-- Lodash -->
+  <script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>
+
+  <!-- Rewst CSS Theme Overlay -->
+  <style>
+    {{ rewst_css }}
+
+    /* Loading animation */
+    @keyframes progressPulse {
+      0% { width: 15%; }
+      100% { width: 60%; }
+    }
+    .progress-pulse {
+      animation: progressPulse 0.8s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body style="background:#0f1219;margin:0;">
+
+  <!-- Loading Overlay -->
+  <div id="loading-overlay" class="fixed inset-0 z-50 flex items-center justify-center" style="background:#0f1219;">
+    <div class="text-center">
+      <div class="w-14 h-14 border-4 rounded-full animate-spin mx-auto mb-4" style="border-color:#1e2536;border-top-color:#009490;"></div>
+      <p id="loading-status" style="color:#64748b;font-weight:500;font-size:14px;">Initializing...</p>
+      <div class="w-56 h-1.5 rounded-full mt-3 overflow-hidden" style="background:#1e2536;">
+        <div id="loading-bar" class="h-full rounded-full progress-pulse" style="background:#009490;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App Container -->
+  <div id="app-root" class="hidden">
+    <!-- Page Content Area -->
+    <main id="page-content" style="padding:0;margin:0;">
+      <!-- Pages render here -->
+    </main>
+  </div>
+
+  <script type="module">
+    // {% raw %}
+    // ============================================
+    // SHARED LIBRARIES
+    // ============================================
+
+    // Rewst GraphQL Library (v3)
+    {{ graphql_lib }}
+
+    // Rewst DOM Builder
+    {{ dom_builder }}
+
+    // ============================================
+    // APP INITIALIZATION
+    // ============================================
+
+    (async function() {
+      const DEBUG_MODE = window.DEBUG_MODE || false;
+      const log = (...args) => { if (DEBUG_MODE) console.log('[AppBuilder]', ...args); };
+
+      // Initialize Rewst
+      const rewst = new RewstApp({ debug: DEBUG_MODE });
+      await rewst.init();
+      log('Rewst initialized, orgId:', rewst.getOrgId());
+
+      // Make available globally
+      window.rewst = rewst;
+
+      // ============================================
+      // PAGE MANAGEMENT
+      // ============================================
+
+      const pages = {};
+      let currentPage = null;
+
+      function registerPage(name, renderFn) {
+        pages[name] = renderFn;
+      }
+
+      async function navigateTo(pageName) {
+        const pageContent = document.getElementById('page-content');
+        if (!pages[pageName]) {
+          pageContent.innerHTML = `<p class="text-rewst-error">Page not found: ${pageName}</p>`;
+          return;
+        }
+        currentPage = pageName;
+        pageContent.innerHTML = '';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        log(`Navigating to: ${pageName}`);
+        await pages[pageName](pageContent);
+      }
+
+      // Make navigation available globally
+      window.registerPage = registerPage;
+      window.navigateTo = navigateTo;
+
+      // ============================================
+      // PAGE SCRIPTS
+      // ============================================
+
+      {{ appbuilder_main_page }}
+
+      {{ appbuilder_builder_page }}
+
+      {{ appbuilder_workflows_page }}
+
+      // ============================================
+      // BOOT
+      // ============================================
+
+      // Hide loading, show app
+      document.getElementById('loading-overlay').classList.add('hidden');
+      document.getElementById('app-root').classList.remove('hidden');
+
+      // Navigate to default page
+      await navigateTo('main');
+
+      log('App Builder ready');
+
+    })();
+    // {% endraw %}
+  </script>
+</body>
+</html>
