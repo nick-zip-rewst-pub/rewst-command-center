@@ -2,42 +2,19 @@
 
 ## What this repo is
 
-This is a **build/publishing pipeline**, not an app with its own runtime. It takes source files from a separate private development project and compiles them into self-contained HTML files for deployment via Rewst App Builder.
+A build system for composing self-contained Rewst App Builder HTML files from modular source libraries and page scripts.
 
-## The two-script workflow
+## How the build works
 
-### `publish.js` — GITIGNORED, internal only
-- Copies source files from Nick's local development project into this repo
-- Then calls `build.js` to compile everything
-- Contains hardcoded local paths — **never commit this file**
-- Run it: `node publish.js`
+`build.js` reads template HTML + source libraries + page scripts and injects file contents into `{{ placeholder }}` slots, outputting a single deployable HTML file to `dist/`.
 
-### `build.js` — committed, public
-- Reads template HTML + source libraries + page scripts
-- Injects file contents into `{{ placeholder }}` slots
-- Outputs self-contained HTML to `dist/`
-- Run it: `node build.js` or `node build.js appbuilder`
-
-## What contributors see
-
-The public repo only has:
-- `build.js` — the build system
-- `src/` — shared libraries (CSS, JS)
-- `pages-appbuilder/` — page scripts
-- `appbuilder-builder-template.html` — the template
-- `dist/` — compiled output (also gitignored)
-
-They do **not** see `publish.js` or how source files arrive here.
+```bash
+node build.js              # Build all targets
+node build.js appbuilder   # Build only the app builder
+```
 
 ## Key rules
 
-- `publish.js` stays gitignored. Do not add it to `.gitignore` exceptions or commit it.
-- `dist/` stays gitignored. Compiled files are not tracked.
-- Source files in `src/` and `pages-appbuilder/` are the canonical inputs — edit here if making direct changes.
-- When adding a new build target, add it to the `BUILDS` object in `build.js`.
-
-## Git identity
-
-This repo is published under the `nick-zip-rewst-pub` GitHub account. Local git config should reflect:
-- `user.name = nick-zip-rewst-pub`
-- `user.email = nick.zip.rewst.pub@gmail.com`
+- `dist/` is gitignored — compiled files are not tracked
+- Source files in `src/` and `pages-appbuilder/` are the canonical inputs
+- When adding a new build target, add it to the `BUILDS` object in `build.js`
